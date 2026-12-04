@@ -144,8 +144,11 @@ function onStockfishMessage(line) {
     }
 
     reconfiguring = false;
-    if (awaitingReady && pendingFen) {
+    if (awaitingReady) {
+      // Always clear the flag: a stop can drop pendingFen while isready is in flight,
+      // and a flag left set would queue every later position forever.
       awaitingReady = false;
+      if (!pendingFen) return;
       const readyFen = pendingFen;
       const readySearchMoves = pendingSearchMoves;
       pendingFen = null;

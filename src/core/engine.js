@@ -37,6 +37,8 @@ export class Engine extends Emitter {
     this._depthGuard = false;
     this._recoverAttempts = 0;
     this._recoverFen = null;
+    this._settings = null;
+    this._destroyed = false;
   }
 
   get state() { return this._state; }
@@ -44,6 +46,7 @@ export class Engine extends Emitter {
 
   async init(settings = {}) {
     if (this._state !== State.IDLE) return;
+    this._settings = settings;
     this._state = State.INITIALIZING;
     log.info('fetching resources...');
 
@@ -111,7 +114,15 @@ export class Engine extends Emitter {
       this._pendingFen = fen;
       return;
     }
-    if (!this._worker) return;
+    if (!this._worker) {
+      // Recovery gave up on an earlier position: start a fresh worker for this one
+      // instead of staying dead until the page is reloaded.
+      if (this._state === State.IDLE && !this._recovering && !this._destroyed && this._settings) {
+        this._pendingFen = fen;
+        this.init(this._settings);
+      }
+      return;
+    }
     if (fen === this._currentFen) return;
 
     log('analyzing:', fen);
@@ -129,6 +140,9 @@ export class Engine extends Emitter {
   }
 
   stop() {
+    // A stopped search will never finish, so forget its position: analyzing the
+    // same FEN again later must start a new search instead of being skipped.
+    this._currentFen = null;
     if (this._worker) {
       this._worker.postMessage({ type: MSG_STOP });
       if (this._state === State.ANALYZING) {
@@ -151,6 +165,7 @@ export class Engine extends Emitter {
   }
 
   destroy() {
+    this._destroyed = true;
     this._recovering = false;
     if (this._recoverTimer) { clearTimeout(this._recoverTimer); this._recoverTimer = null; }
     if (this._worker) {
@@ -177,6 +192,13 @@ export class Engine extends Emitter {
 
     if (this._recoverAttempts > MAX_RECOVER_ATTEMPTS) {
       log.error('giving up recovery after', MAX_RECOVER_ATTEMPTS, 'attempts for:', fen);
+      // Drop the crashed worker so the next new position starts a fresh one
+      if (this._worker) {
+        this._worker.terminate();
+        this._worker = null;
+      }
+      this._state = State.IDLE;
+      this._currentFen = null;
       this._recovering = false;
       return;
     }

@@ -165,6 +165,20 @@ describe('Engine', () => {
       engine.destroy();
     });
 
+    it('re-analyzes the same FEN after a stop instead of skipping it', async () => {
+      const engine = new Engine();
+      await engine.init();
+      latestWorker.onmessage({ data: { type: MSG_READY } });
+      engine.analyze('fen1');
+      engine.stop();
+      expect(engine.currentFen).toBeNull();
+
+      latestWorker.postMessage.mockClear();
+      engine.analyze('fen1');
+      expect(latestWorker.postMessage).toHaveBeenCalledWith({ type: MSG_POSITION, fen: 'fen1' });
+      engine.destroy();
+    });
+
     it('does not change state if not analyzing', async () => {
       const engine = new Engine();
       await engine.init();
@@ -323,6 +337,43 @@ describe('Engine', () => {
 
       vi.useRealTimers();
       engine.destroy();
+    });
+  });
+
+  describe('restart after recovery gave up', () => {
+    it('starts a fresh worker when a new position arrives', async () => {
+      vi.useFakeTimers();
+      const engine = new Engine();
+      await engine.init({ numLines: 3, searchDepth: 15 });
+      latestWorker.onmessage({ data: { type: MSG_READY } });
+      engine.analyze('fen1');
+
+      for (let i = 0; i < 2; i++) {
+        latestWorker.onerror({ message: 'crash' });
+        await vi.advanceTimersByTimeAsync(1100);
+        latestWorker.onmessage({ data: { type: MSG_READY } });
+      }
+      const dead = latestWorker;
+      dead.onerror({ message: 'crash' });
+      expect(engine.state).toBe('idle');
+
+      engine.analyze('fen2');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(latestWorker).not.toBe(dead);
+      latestWorker.onmessage({ data: { type: MSG_READY } });
+      expect(engine.currentFen).toBe('fen2');
+
+      vi.useRealTimers();
+      engine.destroy();
+    });
+
+    it('does not restart after destroy', async () => {
+      const engine = new Engine();
+      await engine.init();
+      engine.destroy();
+      const before = latestWorker;
+      engine.analyze('fen1');
+      expect(latestWorker).toBe(before);
     });
   });
 
