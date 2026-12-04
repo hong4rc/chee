@@ -11,7 +11,7 @@ import { eventToSquare } from '../lib/dom.js';
 import { boardToFen } from './fen.js';
 import {
   BOARD_SIZE, LAST_RANK,
-  DEBOUNCE_MS, POLL_INTERVAL_MS,
+  DEBOUNCE_MS, POLL_INTERVAL_MS, BOARD_WATCH_MS,
   MAX_PIECE_ATTEMPTS,
   TURN_WHITE, TURN_BLACK,
   EVT_READY, EVT_EVAL, EVT_ERROR, EVT_LINE_HOVER, EVT_LINE_LEAVE, EVT_PGN_COPY,
@@ -39,6 +39,7 @@ export class AnalysisCoordinator {
     this._secondaryAnalysis = null;
     this._lastEvalData = null;
     this._dropUntilNewAnalysis = false;
+    this._boardWatchTimer = null;
   }
 
   _cacheKey(fen, depth) {
@@ -99,6 +100,7 @@ export class AnalysisCoordinator {
     this._panel.setMaxDepth(this._settings.searchDepth);
     this._engine.init(this._settings);
     this._adapter.observe(boardEl, () => this._onBoardChange());
+    this._startBoardWatch();
 
     const fen = this._readFen();
     log.info('Initial FEN:', fen);
@@ -115,6 +117,7 @@ export class AnalysisCoordinator {
 
   destroy() {
     clearTimeout(this._debounceTimer);
+    clearInterval(this._boardWatchTimer);
     this._adapter.disconnect();
     this._engine.destroy();
     forEach(this._plugins, (p) => p.destroy());
@@ -225,6 +228,40 @@ export class AnalysisCoordinator {
     return piece === piece.toUpperCase() ? TURN_BLACK : TURN_WHITE;
   }
 
+  // Puzzle pages have no clock or move list, so the adapter's fallback always says white.
+  // The solver's side is at the bottom of the board, and the puzzle waits for the solver.
+  _detectTurnFromOrientation() {
+    if (!this._settings.puzzleMode) return null;
+    return this._adapter.isFlipped(this._boardState.boardEl) ? TURN_BLACK : TURN_WHITE;
+  }
+
+  // Sites re-render the board (new game, next puzzle, layout change). The old element is
+  // then detached and its observer never fires again, so analysis froze until a reload.
+  _startBoardWatch() {
+    clearInterval(this._boardWatchTimer);
+    this._boardWatchTimer = setInterval(() => {
+      const current = this._boardState.boardEl;
+      if (current && current.isConnected) return;
+      const boardEl = this._adapter.findBoard();
+      if (!boardEl || boardEl === current) return;
+      log.info('Board element replaced, re-attaching');
+      this._rebindBoard(current, boardEl);
+    }, BOARD_WATCH_MS);
+  }
+
+  _rebindBoard(oldEl, boardEl) {
+    if (oldEl && this._onMouseDown) oldEl.removeEventListener('mousedown', this._onMouseDown);
+    this._boardState.setBoardEl(boardEl);
+    // Forget the old board so the next read is treated as a fresh position
+    this._boardState.update(null, this._boardState.ply, null, null);
+    this._panel.setAnchor(this._adapter.getPanelAnchor(boardEl));
+    this._arrow.mount(boardEl);
+    this._boardPreview.mount(boardEl);
+    this._adapter.observe(boardEl, () => this._onBoardChange());
+    boardEl.addEventListener('mousedown', this._onMouseDown);
+    this._onBoardChange();
+  }
+
   _readFen() {
     if (!this._boardState.boardEl) return null;
 
@@ -239,7 +276,10 @@ export class AnalysisCoordinator {
     if (this._boardState.boardEquals(board)) return null;
 
     const diffTurn = this._boardState.detectTurnFromDiff(board);
-    const turn = diffTurn || this._detectTurnFromHighlights(board) || this._adapter.detectTurn();
+    const turn = diffTurn
+      || this._detectTurnFromHighlights(board)
+      || this._detectTurnFromOrientation()
+      || this._adapter.detectTurn();
     const castling = this._adapter.detectCastling(board);
     const enPassant = this._adapter.detectEnPassant(board);
     const moveCount = this._adapter.detectMoveCount();
@@ -339,7 +379,7 @@ export class AnalysisCoordinator {
   _setupListeners(boardEl) {
     this._panel.on(EVT_LINE_HOVER, (moves, turn) => {
       forEach(this._persistentLayers, (l) => l.clear());
-      const isFlipped = this._adapter.isFlipped(boardEl);
+      const isFlipped = this._adapter.isFlipped(this._boardState.boardEl);
       this._arrow.draw(moves, turn, isFlipped);
       if (this._boardState.board && moves.length > 0) {
         const previewMoves = this._settings.previewLastMove ? moves : moves.slice(0, -1);
@@ -367,8 +407,9 @@ export class AnalysisCoordinator {
     this._bindEngineListeners();
 
     this._onMouseDown = (e) => {
-      const isFlipped = this._adapter.isFlipped(boardEl);
-      const sq = eventToSquare(e, boardEl, isFlipped);
+      const currentBoard = this._boardState.boardEl;
+      const isFlipped = this._adapter.isFlipped(currentBoard);
+      const sq = eventToSquare(e, currentBoard, isFlipped);
       if (!sq) return;
       const { board, turn } = this._boardState;
       if (!board || !turn) return;

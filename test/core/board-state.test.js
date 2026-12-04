@@ -84,6 +84,21 @@ describe('detectTurnFromDiff', () => {
     expect(bs.detectTurnFromDiff(empty)).toBeNull();
   });
 
+  it('returns null when moves by both sides land in one diff', () => {
+    const bs = new BoardState();
+    bs.update(STARTING_BOARD, 0, 'fen', TURN_WHITE);
+    const after = boardFromFen('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR');
+    expect(bs.detectTurnFromDiff(after)).toBeNull();
+  });
+
+  it('castling (king and rook arrive) → opponent\'s turn', () => {
+    const before = boardFromFen('r3k2r/8/8/8/8/8/8/R3K2R');
+    const bs = new BoardState();
+    bs.update(before, 0, 'fen', TURN_WHITE);
+    const after = boardFromFen('r3k2r/8/8/8/8/8/8/R4RK1');
+    expect(bs.detectTurnFromDiff(after)).toBe(TURN_BLACK);
+  });
+
   it('returns null when no board is set', () => {
     const bs = new BoardState();
     expect(bs.detectTurnFromDiff(STARTING_BOARD)).toBeNull();

@@ -78,6 +78,10 @@ export class Panel extends Emitter {
     this._startPositionTracking();
   }
 
+  setAnchor(anchor) {
+    this._anchor = anchor;
+  }
+
   get el() { return this._el; }
   get turn() { return this._header.turn; }
 

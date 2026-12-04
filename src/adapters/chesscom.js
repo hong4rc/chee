@@ -274,8 +274,10 @@ export class ChesscomAdapter extends BoardAdapter {
   }
 
   isFlipped(boardEl) {
-    if (boardEl.hasAttribute('flipped')) return true;
-    if (boardEl.classList && boardEl.classList.contains('flipped')) return true;
+    // The piece container can be a child of the board element that carries the flip flag
+    const host = boardEl.closest(SEL_CUSTOM_BOARDS);
+    const flagged = (el) => el && (el.hasAttribute('flipped') || (el.classList && el.classList.contains('flipped')));
+    if (flagged(boardEl) || flagged(host)) return true;
     const style = window.getComputedStyle(boardEl);
     return !!(style.transform && includes(style.transform, 'rotate(180deg)'));
   }

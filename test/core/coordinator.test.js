@@ -4,7 +4,7 @@ import {
 import { AnalysisCoordinator } from '../../src/core/coordinator.js';
 import { AnalysisPlugin } from '../../src/core/plugin.js';
 import {
-  TURN_WHITE,
+  TURN_WHITE, TURN_BLACK, BOARD_WATCH_MS,
 } from '../../src/constants.js';
 
 // Mock globals needed by coordinator dependencies
@@ -44,6 +44,7 @@ function makePanel() {
     setLoading: vi.fn(),
     setMaxDepth: vi.fn(),
     restoreState: vi.fn(),
+    setAnchor: vi.fn(),
     setBoard: vi.fn(),
     updateEval: vi.fn(),
     reconfigure: vi.fn(),
@@ -324,6 +325,69 @@ describe('AnalysisCoordinator', () => {
 
       expect(adapter.exploreBoardArea).toHaveBeenCalled();
       coordinator.destroy();
+    });
+  });
+
+  describe('turn detection on puzzle pages', () => {
+    const pieces = [
+      { file: 4, rank: 0, piece: 'K' },
+      { file: 4, rank: 7, piece: 'k' },
+    ];
+    const boardEl = () => ({ addEventListener: vi.fn(), removeEventListener: vi.fn() });
+
+    it('uses board orientation when there is no diff or highlight', () => {
+      const { coordinator, adapter, boardState } = createCoordinator({ puzzleMode: true });
+      adapter.readPieces.mockReturnValue(pieces);
+      adapter.isFlipped.mockReturnValue(true);
+      boardState.setBoardEl(boardEl());
+
+      coordinator._readFen();
+      expect(boardState.turn).toBe(TURN_BLACK);
+      expect(adapter.detectTurn).not.toHaveBeenCalled();
+    });
+
+    it('keeps the adapter fallback outside puzzle pages', () => {
+      const { coordinator, adapter, boardState } = createCoordinator();
+      adapter.readPieces.mockReturnValue(pieces);
+      adapter.isFlipped.mockReturnValue(true);
+      boardState.setBoardEl(boardEl());
+
+      coordinator._readFen();
+      expect(boardState.turn).toBe(TURN_WHITE);
+      expect(adapter.detectTurn).toHaveBeenCalled();
+    });
+  });
+
+  describe('board replacement', () => {
+    it('re-attaches to a new board element when the old one is detached', () => {
+      vi.useFakeTimers();
+      const {
+        coordinator, adapter, arrow, panel, boardPreview, boardState,
+      } = createCoordinator();
+      adapter.readPieces.mockReturnValue([{ file: 4, rank: 0, piece: 'K' }]);
+      const oldEl = { isConnected: true, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+      const newEl = { isConnected: true, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+
+      coordinator.start(oldEl);
+      adapter.observe.mockClear();
+      adapter.findBoard.mockReturnValue(newEl);
+
+      vi.advanceTimersByTime(BOARD_WATCH_MS);
+      expect(adapter.observe).not.toHaveBeenCalled();
+
+      oldEl.isConnected = false;
+      vi.advanceTimersByTime(BOARD_WATCH_MS);
+
+      expect(boardState.boardEl).toBe(newEl);
+      expect(adapter.observe).toHaveBeenCalledWith(newEl, expect.any(Function));
+      expect(arrow.mount).toHaveBeenLastCalledWith(newEl);
+      expect(boardPreview.mount).toHaveBeenLastCalledWith(newEl);
+      expect(panel.setAnchor).toHaveBeenCalled();
+      expect(oldEl.removeEventListener).toHaveBeenCalledWith('mousedown', expect.any(Function));
+      expect(newEl.addEventListener).toHaveBeenCalledWith('mousedown', expect.any(Function));
+
+      coordinator.destroy();
+      vi.useRealTimers();
     });
   });
 

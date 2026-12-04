@@ -39,6 +39,7 @@ export const BLACK_BACK_ROW = 0;
 // ─── Timing ──────────────────────────────────────────────────
 export const DEBOUNCE_MS = 100;
 export const POLL_INTERVAL_MS = 500;
+export const BOARD_WATCH_MS = 1000;
 export const BOARD_TIMEOUT_MS = 60000;
 export const MAX_PIECE_ATTEMPTS = 60;
 

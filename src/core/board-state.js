@@ -42,22 +42,27 @@ export class BoardState {
 
   // Detect whose turn it is by diffing current board against a new board.
   // If a piece moved (<=4 squares changed), the arrived piece's color tells us who moved.
-  // Returns the side to move NEXT, or null if the diff is ambiguous.
+  // Returns the side to move NEXT, or null if the diff is ambiguous (for example two
+  // moves by different sides landed inside one debounce window).
   detectTurnFromDiff(newBoard) {
     if (!this._board) return null;
     let changes = 0;
-    let arrivedPiece = null;
+    let arrivedWhite = false;
+    let arrivedBlack = false;
     for (let row = 0; row < BOARD_SIZE; row++) {
       for (let col = 0; col < BOARD_SIZE; col++) {
         if (this._board[row][col] !== newBoard[row][col]) {
           changes += 1;
           if (changes > 4) return null;
           const c = newBoard[row][col];
-          if (c && c !== this._board[row][col] && !arrivedPiece) arrivedPiece = c;
+          if (c) {
+            if (c === c.toUpperCase()) arrivedWhite = true;
+            else arrivedBlack = true;
+          }
         }
       }
     }
-    if (!arrivedPiece) return null;
-    return arrivedPiece === arrivedPiece.toUpperCase() ? TURN_BLACK : TURN_WHITE;
+    if (arrivedWhite === arrivedBlack) return null;
+    return arrivedWhite ? TURN_BLACK : TURN_WHITE;
   }
 }
