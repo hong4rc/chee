@@ -1,6 +1,6 @@
 {
   "name": "chee",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Real-time Stockfish analysis on chess.com and lichess — eval, best moves, classifications, traps, and more",
   "author": "Hong4rc <aqua.hong.97@gmail.com>",
   "license": "GPL-3.0",

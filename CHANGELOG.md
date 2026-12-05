@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.2](https://github.com/hong4rc/chee/compare/v2.0.1...v2.0.2) (2026-12-05)
+
+### Bug Fixes
+
+* **board:** detect side to move on puzzles and survive board re-renders ([65d06c9](https://github.com/hong4rc/chee/commit/65d06c956aba4d2f1377ea4d4225786898c7f57e))
+* **engine:** keep analysis running after stops and crashes ([c908090](https://github.com/hong4rc/chee/commit/c90809047933d5bc8dd183508cd5f0913d25121d))
+
 ## [2.0.1](https://github.com/hong4rc/chee/compare/v2.0.0...v2.0.1) (2026-03-17)
 
 ### Bug Fixes
