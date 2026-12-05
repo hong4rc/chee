@@ -36,21 +36,22 @@ What `npm run release` does:
 3. Runs `npm run build` to rebuild dist/
 4. Updates `CHANGELOG.md` from conventional commits
 5. Commits and tags (`v1.x.x`)
+6. Pushes the commit and tag (release-it default), which publishes to the Chrome Web Store. Use `npm run release -- --no-git.push` to stop before pushing.
 
 ## CI/CD
 
-Three GitHub Actions workflows (`.github/workflows/`):
+Two GitHub Actions workflows (`.github/workflows/`):
 
 1. **`ci.yml`** — triggered on push to `main` and PRs. Runs ESLint on changed files (with inline PR annotations via `add-matcher`) and Vitest test suite.
-2. **`release.yml`** — triggered on `v*` tag push. Creates a GitHub Release with changelog body extracted from `CHANGELOG.md`.
-3. **`publish.yml`** — triggered when a GitHub Release is published. Builds, zips, uploads zip to the release, and publishes to Chrome Web Store.
+2. **`release.yml`** ("Release and Publish") — triggered on `v*` tag push. Builds and zips (`npm run pack`), creates a GitHub Release with the changelog body extracted from `CHANGELOG.md` and the zip attached, then uploads to the Chrome Web Store with `--auto-publish`.
 
 Release flow:
 ```bash
-git push origin main        # push commits
-npm run release             # bump, changelog, commit, tag
-git push origin main --tags # triggers release.yml → publish.yml
+npm run release -- --no-git.push  # bump, changelog, build, commit, tag (local only)
+git push origin main v2.x.y       # push only the new tag: triggers release.yml
 ```
+
+Push the single new tag, not `--tags`: older local tags were rewritten and differ from the remote. The store listing must have at least one screenshot, or the publish step fails after the upload succeeds.
 
 GitHub Secrets required: `EXTENSION_ID`, `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN`.
 
