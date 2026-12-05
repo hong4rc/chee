@@ -27,6 +27,7 @@
     "release:minor": "release-it minor",
     "release:major": "release-it major",
     "pack": "npm run build && cd dist && zip -r ../chee-v$(node -p \"require('../package.json').version\").zip . -x '.*'",
+    "store-images": "npm run build && node scripts/store-images/shoot.mjs && node scripts/store-images/tiles.mjs",
     "publish:cws": "npm run pack && chrome-webstore-upload upload --source chee-v$(node -p \"require('./package.json').version\").zip --auto-publish",
     "prepare": "lefthook install"
   },
@@ -38,6 +39,7 @@
     "@rollup/plugin-node-resolve": "^16.0.0",
     "@rollup/plugin-replace": "^6.0.3",
     "@vitest/coverage-v8": "^4.0.18",
+    "chessground": "^9.2.1",
     "chrome-webstore-upload-cli": "^3.5.0",
     "eslint": "^8.57.1",
     "eslint-config-airbnb-base": "^15.0.0",
@@ -45,6 +47,7 @@
     "globals": "^17.3.0",
     "jsdom": "^28.1.0",
     "lefthook": "^2.1.1",
+    "playwright": "^1.65.2",
     "release-it": "^19.2.4",
     "rollup": "^4.0.0",
     "rollup-plugin-copy": "^3.5.0",

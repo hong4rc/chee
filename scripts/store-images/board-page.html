@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Analysis board</title>
+<link rel="stylesheet" href="/__cg/assets/chessground.base.css">
+<link rel="stylesheet" href="/__cg/assets/chessground.brown.css">
+<link rel="stylesheet" href="/__cg/assets/chessground.cburnett.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #161512; color: #bababa;
+    font-family: 'Noto Sans', -apple-system, 'Segoe UI', sans-serif; }
+  .main-board { position: absolute; left: 40px; top: 150px; width: 560px; height: 560px; }
+  .main-board .cg-wrap { width: 560px; height: 560px; }
+  .moves { position: absolute; right: 40px; top: 150px; width: 270px; height: 560px;
+    background: #262421; border-radius: 4px; overflow: hidden; font-size: 15px; }
+  .moves h2 { margin: 0; padding: 12px 14px; font-size: 14px; font-weight: 600; color: #999;
+    border-bottom: 1px solid #3a3835; }
+  .tview2 { display: grid; grid-template-columns: 40px 1fr 1fr; }
+  .tview2 index { padding: 6px 0; text-align: center; color: #777; background: #302e2c; }
+  .tview2 move { padding: 6px 10px; color: #ccc; }
+  .tview2 move.active { background: #3692e7; color: #fff; }
+  .caption { position: absolute; left: 40px; right: 40px; top: 42px; }
+  .caption h1 { margin: 0; font-size: 34px; font-weight: 700; color: #f0f0f0; letter-spacing: -0.3px; }
+  .caption p { margin: 8px 0 0; font-size: 17px; color: #9a9a9a; }
+</style>
+</head>
+<body>
+<div class="caption"><h1 id="cap-title"></h1><p id="cap-sub"></p></div>
+<div class="main-board"><div id="board"></div></div>
+<div class="moves"><h2>Moves</h2><div class="tview2" id="moves"></div></div>
+<script type="module">
+  import { Chessground } from '/__cg/dist/chessground.min.js';
+  const cg = Chessground(document.getElementById('board'), {
+    fen: 'start', coordinates: true, animation: { duration: 250 }, movable: { free: false },
+  });
+  const list = document.getElementById('moves');
+  let ply = 0;
+  const q = new URLSearchParams(location.search);
+  document.getElementById('cap-title').textContent = q.get('title') || '';
+  document.getElementById('cap-sub').textContent = q.get('sub') || '';
+  // Called from the screenshot script: play one move and mark it active in the move list
+  window.playMove = (orig, dest, san) => {
+    if (ply % 2 === 0) {
+      const idx = document.createElement('index');
+      idx.textContent = String(ply / 2 + 1);
+      list.append(idx);
+    }
+    list.querySelectorAll('move.active').forEach((m) => m.classList.remove('active'));
+    const mv = document.createElement('move');
+    mv.textContent = san;
+    mv.className = 'active';
+    list.append(mv);
+    cg.move(orig, dest);
+    ply += 1;
+  };
+</script>
+</body>
+</html>

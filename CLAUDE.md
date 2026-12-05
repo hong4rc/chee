@@ -16,6 +16,7 @@ npm run watch      # Rollup watch mode
 npm run lint       # ESLint check
 npm run lint:fix   # ESLint auto-fix
 npm run clean      # Remove dist/
+npm run store-images  # Chrome Web Store screenshots + promo tiles → store-assets/ (needs npx playwright install chromium)
 ```
 
 After building, load `dist/` as an unpacked Chrome extension.

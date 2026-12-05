@@ -53,10 +53,12 @@ export default [
     },
   },
   {
-    files: ['*.config.mjs', 'scripts/**/*.js'],
+    files: ['*.config.mjs', 'scripts/**/*.js', 'scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
     rules: {
       'import/no-extraneous-dependencies': ['error', { devDependencies: true }],
       'no-console': 'off',
+      'no-await-in-loop': 'off', // scripts run steps one after another on purpose
     },
   },
   {

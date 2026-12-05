@@ -8,3 +8,4 @@ client_secret*.json
 fixtures
 .test-passed
 
+store-assets/
