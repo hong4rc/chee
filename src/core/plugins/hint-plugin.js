@@ -23,12 +23,14 @@ export class HintPlugin extends AnalysisPlugin {
   }
 
   onBoardChange(boardState, renderCtx) {
+    this._latestData = null;
     renderCtx.arrow.clearHint();
     this._currentHint = null;
   }
 
   onSettingsChange(settings, renderCtx) {
-    if ('showBestMove' in settings || 'showClassifications' in settings) {
+    if ('showBestMove' in settings || 'showClassifications' in settings || 'bestMoveSide' in settings
+        || 'waitForComplete' in settings) {
       // Re-evaluate hint from cached data with updated settings
       if (this._latestData) {
         this._computeHint(this._latestData, renderCtx);
@@ -49,7 +51,10 @@ export class HintPlugin extends AnalysisPlugin {
     this._currentHint = null;
 
     if (!data.lines || data.lines.length === 0) return;
-    if ((this._settings.puzzleMode || this._settings.waitForComplete) && !data.complete) return;
+    const { puzzleMode, waitForComplete, bestMoveSide } = this._settings;
+    const { turn } = renderCtx.panel;
+    if ((puzzleMode || waitForComplete) && !data.complete) return;
+    if (!puzzleMode && bestMoveSide && bestMoveSide !== 'both' && bestMoveSide !== turn) return;
     const line1 = data.lines[0];
     const bestUci = line1.pv && line1.pv[0];
     if (!bestUci) return;
@@ -76,7 +81,6 @@ export class HintPlugin extends AnalysisPlugin {
 
     // Always-on best move arrow (no badge, team color)
     if (this._settings.showBestMove) {
-      const { turn } = renderCtx.panel;
       const color = turn === TURN_WHITE ? ARROW_COLOR_WHITE : ARROW_COLOR_BLACK;
       this._currentHint = { uci: bestUci, color, symbol: null };
       renderCtx.arrow.drawHint(bestUci, renderCtx.isFlipped(), color, null, HINT_ARROW_OPACITY);

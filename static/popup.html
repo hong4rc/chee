@@ -13,13 +13,34 @@
       background: var(--chee-base);
     }
     h3 {
-      margin: 0 0 8px;
+      margin: 0;
       font-size: 14px;
       color: var(--chee-text);
     }
     #chee-version {
       font-size: 10px;
       font-weight: 400;
+      color: var(--chee-subtext0);
+    }
+    .popup-header, .page-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .popup-header { justify-content: space-between; }
+    .page-actions button {
+      padding: 4px 7px;
+      border: 1px solid var(--chee-surface1);
+      border-radius: 4px;
+      background: var(--chee-surface0);
+      color: var(--chee-text);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .page-actions button:disabled { opacity: .5; cursor: default; }
+    #page-status {
+      margin: 3px 0 8px;
+      font-size: 11px;
       color: var(--chee-subtext0);
     }
     .tab-bar {
@@ -195,7 +216,14 @@
   </style>
 </head>
 <body>
-  <h3>Chee <span id="chee-version"></span></h3>
+  <header class="popup-header">
+    <h3>Chee <span id="chee-version"></span></h3>
+    <div class="page-actions">
+      <button id="toggle-chee" type="button" disabled>Turn off</button>
+      <button id="toggle-panel" type="button" hidden>Hide panel</button>
+    </div>
+  </header>
+  <p id="page-status" role="status">Checking this page…</p>
 
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="tab-settings">Settings</button>
@@ -211,7 +239,7 @@
         <span class="icon">&#9733;</span> Classify
       </label>
 
-      <label class="chee-toggle-row" title="Always show arrow for engine's top move">
+      <label class="chee-toggle-row" title="Show an arrow for the engine's top move">
         <input type="checkbox" data-key="showBestMove">
         <span class="icon">&#10132;</span> Best move
       </label>
@@ -235,6 +263,20 @@
         <input type="checkbox" data-key="showTrapboy">
         <span class="icon">&#129683;</span> Trapboy
       </label>
+    </div>
+
+    <label class="chee-toggle-row" title="Wait for the selected depth before showing automatic hint arrows">
+      <input type="checkbox" data-key="waitForComplete">
+      <span class="icon">&#9201;</span> Show arrow after analysis
+    </label>
+
+    <div class="theme-row">
+      <label for="best-move-side" title="Applies to game analysis only">Hint arrows for</label>
+      <select id="best-move-side">
+        <option value="both">Both sides</option>
+        <option value="w">White only</option>
+        <option value="b">Black only</option>
+      </select>
     </div>
 
     <div class="chee-section-header">Display</div>
@@ -285,11 +327,6 @@
     </div>
 
     <div class="toggle-grid">
-      <label class="chee-toggle-row" title="Wait for full depth before showing hint arrows">
-        <input type="checkbox" data-key="waitForComplete">
-        <span class="icon">&#9201;</span> Full depth
-      </label>
-
       <label class="chee-toggle-row" title="Enable debug logging in console (chee:*)">
         <input type="checkbox" data-key="debugMode">
         <span class="icon">&#128736;</span> Debug

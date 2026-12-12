@@ -61,6 +61,7 @@ function makePanel() {
 function makeArrow() {
   return {
     mount: vi.fn(),
+    destroy: vi.fn(),
     draw: vi.fn(),
     clear: vi.fn(),
     clearGuard: vi.fn(),
@@ -228,7 +229,7 @@ describe('AnalysisCoordinator', () => {
 
       expect(adapter.disconnect).toHaveBeenCalled();
       expect(engine.destroy).toHaveBeenCalled();
-      expect(arrow.clear).toHaveBeenCalled();
+      expect(arrow.destroy).toHaveBeenCalled();
       expect(panel.destroy).toHaveBeenCalled();
     });
 

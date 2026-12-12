@@ -17,16 +17,14 @@ import { PgnPlugin } from './core/plugins/pgn-plugin.js';
 import { GuardPlugin } from './core/plugins/guard-plugin.js';
 import { TrapboyPlugin } from './core/plugins/trapboy-plugin.js';
 import { BookPlugin } from './core/plugins/book-plugin.js';
-import { POLL_INTERVAL_MS, BOARD_TIMEOUT_MS, SETTINGS_DEFAULTS } from './constants.js';
+import {
+  POLL_INTERVAL_MS, BOARD_TIMEOUT_MS, SETTINGS_DEFAULTS, MSG_PAGE_CONTROLS,
+} from './constants.js';
 
 const log = createDebug('chee:content');
 
-(async function main() {
+function main(runAnalysis) {
   log.info('Content script loaded on', window.location.href);
-
-  const settings = await loadSettings();
-  if (settings.debugMode) { localStorage.debug = 'chee:*'; } // eslint-disable-line no-restricted-globals
-  log.info('settings:', JSON.stringify(settings));
 
   const { href } = window.location;
 
@@ -48,6 +46,43 @@ const log = createDebug('chee:content');
 
   // First match wins (specific patterns before general ones)
   const hintMatch = HINT_PAGES.find((p) => p.pattern.test(href));
+  let enabled = true;
+  let controller;
+  let panel;
+  const start = () => {
+    controller = new AbortController();
+    return runAnalysis(hintMatch, controller.signal, (mountedPanel) => { panel = mountedPanel; });
+  };
+  const pageState = () => ({ enabled, panelHidden: panel?.hidden ?? null });
+
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg.type !== MSG_PAGE_CONTROLS) return false;
+    if (typeof msg.enabled === 'boolean' && msg.enabled !== enabled) {
+      enabled = msg.enabled;
+      if (enabled) {
+        start().then(() => sendResponse(pageState()), (err) => {
+          log.error('Could not start analysis:', err);
+          sendResponse(pageState());
+        });
+        return true;
+      }
+      controller.abort();
+      panel = null;
+    }
+    if (msg.togglePanel) panel?.toggleHidden();
+    sendResponse(pageState());
+    return false;
+  });
+  window.addEventListener('unload', () => controller.abort());
+  start().catch((err) => log.error('Could not start analysis:', err));
+}
+
+async function startAnalysis(hintMatch, signal, onPanelMounted) {
+  const settings = await loadSettings();
+  if (signal.aborted) return;
+  if (settings.debugMode) { localStorage.debug = 'chee:*'; } // eslint-disable-line no-restricted-globals
+  log.info('settings:', JSON.stringify(settings));
+
   const isHintPage = !!hintMatch;
   const isDailyPage = !!hintMatch?.daily;
 
@@ -86,10 +121,11 @@ const log = createDebug('chee:content');
   }
   coordinator.registerPlugin(new HintPlugin({ settings }));
 
-  window.addEventListener('unload', () => coordinator.destroy());
-
-  const PUZZLE_FORCED_KEYS = ['numLines', 'searchDepth', 'showBestMove', 'showClassifications', 'showChart', 'showGuard', 'showCrazy'];
-  chrome.storage.onChanged.addListener((changes, area) => {
+  const PUZZLE_FORCED_KEYS = [
+    'numLines', 'searchDepth', 'showBestMove', 'showClassifications', 'showChart', 'showGuard', 'showCrazy',
+    'bestMoveSide', 'waitForComplete',
+  ];
+  const onSettingsChanged = (changes, area) => {
     if (area !== 'sync') return;
     const update = {};
     for (const key of Object.keys(changes)) {
@@ -107,32 +143,40 @@ const log = createDebug('chee:content');
       PUZZLE_FORCED_KEYS.forEach((k) => { delete update[k]; });
     }
     if (Object.keys(update).length) coordinator.applySettings(update);
-  });
+  };
+  chrome.storage.onChanged.addListener(onSettingsChanged);
+  signal.addEventListener('abort', () => chrome.storage.onChanged.removeListener(onSettingsChanged), { once: true });
 
   log.info('init() called, searching for board...');
   let boardEl;
   try {
-    boardEl = await pollUntil(() => adapter.findBoard(), POLL_INTERVAL_MS, BOARD_TIMEOUT_MS);
+    boardEl = await pollUntil(() => adapter.findBoard(), POLL_INTERVAL_MS, BOARD_TIMEOUT_MS, signal);
   } catch (err) {
-    log.error(err.message);
+    chrome.storage.onChanged.removeListener(onSettingsChanged);
+    if (!signal.aborted) log.error(err.message);
     return;
   }
 
+  if (signal.aborted) return;
   coordinator.start(boardEl);
+  signal.addEventListener('abort', () => coordinator.destroy(), { once: true });
   if (isHintPage && panel.el) {
     panel.el.style.display = 'none';
   }
 
   // Alt+C toggles panel visibility
-  document.addEventListener('keydown', (e) => {
-    if (e.altKey && e.code === 'KeyC' && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
-      e.preventDefault();
-      panel.toggleHidden();
-    }
-  });
+  if (!isHintPage) {
+    onPanelMounted(panel);
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && e.code === 'KeyC' && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        e.preventDefault();
+        panel.toggleHidden();
+      }
+    }, { signal });
+  }
 
   // Debug info message handler — responds to popup's diagnostic request
-  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  const onDebugMessage = (msg, _sender, sendResponse) => {
     if (msg.type !== 'chee:debug-info') return false;
     sendResponse({
       url: window.location.href,
@@ -148,6 +192,10 @@ const log = createDebug('chee:content');
       turn: boardState.turn,
       logs: getLogBuffer(),
     });
-    return true;
-  });
-}());
+    return false;
+  };
+  chrome.runtime.onMessage.addListener(onDebugMessage);
+  signal.addEventListener('abort', () => chrome.runtime.onMessage.removeListener(onDebugMessage), { once: true });
+}
+
+main(startAnalysis);

@@ -127,6 +127,7 @@ export class ArrowOverlay {
   }
 
   mount(boardEl) {
+    this.destroy();
     this._boardEl = boardEl;
 
     const existing = document.getElementById(ARROW_OVERLAY_ID);
@@ -141,11 +142,25 @@ export class ArrowOverlay {
 
     const parent = boardEl.parentElement;
     if (parent) {
-      parent.style.position = 'relative';
+      if (getComputedStyle(parent).position === 'static') {
+        this._positionedParent = parent;
+        this._parentPosition = parent.style.position;
+        parent.style.position = 'relative';
+      }
       parent.appendChild(svg);
     }
 
     this._svg = svg;
+  }
+
+  destroy() {
+    this._svg?.remove();
+    if (this._positionedParent?.style.position === 'relative') {
+      this._positionedParent.style.position = this._parentPosition;
+    }
+    this._positionedParent = null;
+    this._svg = null;
+    this._boardEl = null;
   }
 
   _syncPosition() {

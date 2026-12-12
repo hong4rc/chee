@@ -352,33 +352,6 @@ body.chee-dragging {
   display: none;
 }
 
-/* Show button — hidden by default, appears at hide button's position */
-#chee-show-btn {
-  display: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 3px;
-  border: 1px solid var(--chee-surface0, #404040);
-  background: var(--chee-mantle, #1a1714);
-  color: var(--chee-subtext1, #b9b9b9);
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-  z-index: 100001;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  padding: 0;
-  align-items: center;
-  justify-content: center;
-}
-
-#chee-show-btn:hover {
-  color: var(--chee-text, #ccc);
-}
-
-#chee-show-btn.chee-visible {
-  display: inline-flex;
-}
-
 /* Classification slot + badge */
 #chee-analysis-panel .chee-classification-slot {
   display: contents;

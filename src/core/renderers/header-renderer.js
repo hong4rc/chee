@@ -46,8 +46,8 @@ export class HeaderRenderer {
     const header = el('div', 'chee-header');
     const topRow = el('div', 'chee-header-top');
     const hide = el('button', 'chee-hide');
-    hide.title = 'Hide panel';
-    hide.innerHTML = '&#x2039;';
+    hide.title = 'Hide panel (restore from the Chee popup)';
+    hide.innerHTML = '&#x00d7;';
     const toggle = el('button', 'chee-toggle');
     toggle.title = 'Minimize';
     toggle.innerHTML = '&#x2212;';

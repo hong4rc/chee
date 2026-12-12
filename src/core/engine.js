@@ -56,6 +56,7 @@ export class Engine extends Emitter {
         fetch(chrome.runtime.getURL(STOCKFISH_JS_FILE)).then((r) => r.text()),
         fetch(chrome.runtime.getURL(STOCKFISH_WASM_FILE)).then((r) => r.arrayBuffer()),
       ]);
+      if (this._destroyed) return;
 
       log(
         `resources fetched, worker=${workerCode.length}`,
@@ -103,6 +104,7 @@ export class Engine extends Emitter {
 
       log('setup message sent');
     } catch (err) {
+      if (this._destroyed) return;
       log.error('init failed:', err);
       this._state = State.ERROR;
       this.emit(EVT_ERROR, `Init failed: ${err.message}`);

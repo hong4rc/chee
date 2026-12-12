@@ -1,11 +1,44 @@
 import { toInteger, omit } from 'lodash-es';
 import { loadSettings } from './lib/settings.js';
 import { applyTheme } from './lib/themes.js';
-import { SETTINGS_DEFAULTS } from './constants.js';
+import { SETTINGS_DEFAULTS, MSG_PAGE_CONTROLS } from './constants.js';
+
+async function initPageControls() {
+  const toggleChee = document.getElementById('toggle-chee');
+  const togglePanel = document.getElementById('toggle-panel');
+  const status = document.getElementById('page-status');
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id == null) return;
+
+  let state;
+  const update = async (changes) => {
+    toggleChee.disabled = true;
+    togglePanel.disabled = true;
+    try {
+      state = await chrome.tabs.sendMessage(tab.id, { type: MSG_PAGE_CONTROLS, ...changes });
+      toggleChee.textContent = state.enabled ? 'Turn off' : 'Turn on';
+      toggleChee.disabled = false;
+      togglePanel.hidden = state.panelHidden === null;
+      togglePanel.disabled = state.panelHidden === null;
+      togglePanel.textContent = state.panelHidden ? 'Show panel' : 'Hide panel';
+      status.textContent = state.enabled ? 'On this page' : 'Off on this page';
+    } catch {
+      status.textContent = 'Page controls unavailable';
+    }
+  };
+  toggleChee.addEventListener('click', () => update({ enabled: !state.enabled }));
+  togglePanel.addEventListener('click', () => update({ togglePanel: true }));
+  await update({});
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   const settings = await loadSettings();
   applyTheme(document.body, settings.theme);
+  initPageControls();
+
+  const bestMoveSide = document.getElementById('best-move-side');
+  bestMoveSide.value = settings.bestMoveSide;
+  bestMoveSide.addEventListener('change', () => chrome.storage.sync.set({ bestMoveSide: bestMoveSide.value }));
 
   // Version info
   const { version } = chrome.runtime.getManifest();

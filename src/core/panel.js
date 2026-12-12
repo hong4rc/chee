@@ -10,13 +10,6 @@ import {
   EVT_LINE_HOVER, EVT_LINE_LEAVE, EVT_PGN_COPY,
 } from '../constants.js';
 
-function createShowButton() {
-  const btn = el('button', 'chee-show');
-  btn.title = 'Show panel';
-  btn.innerHTML = '&#x203a;';
-  return btn;
-}
-
 function createStatus() {
   const status = el('div', 'chee-status');
   const accuracy = el('span', 'chee-accuracy');
@@ -46,8 +39,6 @@ export class Panel extends Emitter {
   mount(anchor) {
     const existing = document.getElementById(PANEL_ID);
     if (existing) existing.remove();
-    const existingBtn = document.getElementById('chee-show-btn');
-    if (existingBtn) existingBtn.remove();
 
     this._anchor = anchor;
     this._dragged = false;
@@ -63,11 +54,7 @@ export class Panel extends Emitter {
       resizeHandle,
     );
 
-    this._showBtn = createShowButton();
-    this._showBtn.id = 'chee-show-btn';
-
     document.body.appendChild(this._el);
-    document.body.appendChild(this._showBtn);
 
     this._header.bind(this._el);
     this._header.initAccuracy();
@@ -84,13 +71,13 @@ export class Panel extends Emitter {
 
   get el() { return this._el; }
   get turn() { return this._header.turn; }
+  get hidden() { return this._el.classList.contains('chee-hidden'); }
 
   destroy() {
     this._stopPositionTracking();
     this._teardownDrag();
     this._teardownResize();
     if (this._el) { this._el.remove(); this._el = null; }
-    if (this._showBtn) { this._showBtn.remove(); this._showBtn = null; }
     this._header.destroy();
     this._chart.destroy();
     this._lineRenderer.destroy();
@@ -170,14 +157,15 @@ export class Panel extends Emitter {
 
   toggleHidden() {
     if (!this._el) return;
-    const isHidden = this._el.classList.contains('chee-hidden');
-    this._setHidden(!isHidden);
-    chrome.storage.sync.set({ panelHidden: !isHidden });
+    const hidden = !this.hidden;
+    this._el.classList.toggle('chee-hidden', hidden);
+    if (hidden) this.emit(EVT_LINE_LEAVE);
+    chrome.storage.sync.set({ panelHidden: hidden });
   }
 
   restoreState(minimized, hidden, left, top, width) {
     this._setMinimized(minimized);
-    this._setHidden(hidden);
+    this._el.classList.toggle('chee-hidden', hidden);
     if (left !== null && top !== null) {
       this._dragged = true;
       const clamped = this._clampToViewport(left, top);
@@ -196,20 +184,6 @@ export class Panel extends Emitter {
     this._el.classList.toggle('chee-minimized', minimized);
     const toggle = this._toggleEl || this._el.querySelector('.chee-toggle');
     if (toggle) toggle.innerHTML = minimized ? '&#x2b;' : '&#x2212;';
-  }
-
-  _setHidden(hidden) {
-    if (!this._el) return;
-    if (hidden && this._hideEl && this._showBtn) {
-      // Capture hide button's screen position before hiding
-      const rect = this._hideEl.getBoundingClientRect();
-      this._showBtn.style.position = 'fixed';
-      this._showBtn.style.left = `${rect.left}px`;
-      this._showBtn.style.top = `${rect.top}px`;
-      this._showBtn.style.right = 'auto';
-    }
-    this._el.classList.toggle('chee-hidden', hidden);
-    if (this._showBtn) this._showBtn.classList.toggle('chee-visible', hidden);
   }
 
   _positionDefault() {
@@ -427,14 +401,7 @@ export class Panel extends Emitter {
     this._copyPgnEl.addEventListener('click', () => {
       this.emit(EVT_PGN_COPY);
     });
-    this._hideEl.addEventListener('click', () => {
-      this._setHidden(true);
-      chrome.storage.sync.set({ panelHidden: true });
-    });
-    this._showBtn.addEventListener('click', () => {
-      this._setHidden(false);
-      chrome.storage.sync.set({ panelHidden: false });
-    });
+    this._hideEl.addEventListener('click', () => this.toggleHidden());
 
     // Forward line events
     this._lineRenderer.on(EVT_LINE_HOVER, (...args) => this.emit(EVT_LINE_HOVER, ...args));

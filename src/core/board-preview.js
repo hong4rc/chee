@@ -62,10 +62,7 @@ export class BoardPreview {
     overlay.style.zIndex = PREVIEW_OVERLAY_Z;
 
     const parent = boardEl.parentElement;
-    if (parent) {
-      parent.style.position = 'relative';
-      parent.appendChild(overlay);
-    }
+    parent?.appendChild(overlay);
     this._overlay = overlay;
   }
 

@@ -118,10 +118,11 @@ export class AnalysisCoordinator {
   destroy() {
     clearTimeout(this._debounceTimer);
     clearInterval(this._boardWatchTimer);
+    clearInterval(this._pieceInterval);
     this._adapter.disconnect();
     this._engine.destroy();
     forEach(this._plugins, (p) => p.destroy());
-    this._arrow.clear();
+    this._arrow.destroy();
     this._boardPreview.destroy();
     this._panel.destroy();
     if (this._boardState.boardEl && this._onMouseDown) {
@@ -427,7 +428,7 @@ export class AnalysisCoordinator {
 
   _waitForPieces() {
     let attempts = 0;
-    const pieceInterval = setInterval(() => {
+    this._pieceInterval = setInterval(() => {
       attempts += 1;
 
       const alt = this._adapter.findAlternatePieceContainer(this._boardState.boardEl);
@@ -439,7 +440,7 @@ export class AnalysisCoordinator {
       const fen = this._readFen();
       if (fen) {
         log.info('Pieces appeared! FEN:', fen);
-        clearInterval(pieceInterval);
+        clearInterval(this._pieceInterval);
         this._notifyPlugins('onBoardChange', this._boardState, this._createRenderCtx());
         this._activeFen = fen;
         this._engine.analyze(fen);
@@ -447,7 +448,7 @@ export class AnalysisCoordinator {
       }
 
       if (attempts > MAX_PIECE_ATTEMPTS) {
-        clearInterval(pieceInterval);
+        clearInterval(this._pieceInterval);
         log.error('Gave up waiting for pieces');
       }
     }, POLL_INTERVAL_MS);

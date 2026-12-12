@@ -41,12 +41,12 @@ localStorage.debug = 'chee:*'
 
 ### Analysis
 - Multi-line analysis (configurable 3–5 lines) with per-line eval scores
-- Configurable search depth (15–22) with optional wait-for-full-depth
+- Configurable search depth (15–22). **Show arrow after analysis** waits for the current position's search to finish.
 - Arrow overlays showing suggested moves
 - Move classification (Brilliant, Best, Excellent, Good, Inaccuracy, Mistake, Blunder) with board icons and panel badges
 - Insight arrows showing the best move on Mistake/Blunder
 - Pre-move hint arrows for clearly best moves
-- Best move arrow toggle (always-on option)
+- Best move arrow toggle and **Hint arrows for** (both sides, White only, or Black only). The side filter doesn't apply to Puzzle or Daily hints.
 - Move guard — pick up a piece to see which destination squares are bad (! badges on blunder moves)
 - Book move detection with continuation arrows from ECO database
 - Trap detection (sacrifice traps, tempting captures, 10 known opening traps)
@@ -71,7 +71,9 @@ localStorage.debug = 'chee:*'
 
 ### UI
 - Compact 2-column popup layout with section headers
-- Hide/show and minimize panel controls (Alt+C keyboard shortcut)
+- **Hide panel** removes the panel without stopping analysis. Restore it from the popup or with Alt+C.
+- **Turn off** stops analysis and removes all Chee overlays from the current page. Turn it back on from the popup; reloading the page also resets the switch.
+- Minimize keeps the panel header visible.
 - Draggable and resizable analysis panel
 - All settings apply in real-time — no page reload needed
 
