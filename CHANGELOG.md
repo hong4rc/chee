@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.0](https://github.com/hong4rc/chee/compare/v2.0.2...v2.1.0) (2026-12-16)
+
+### Features
+
+* add page controls and hint arrow settings ([241a787](https://github.com/hong4rc/chee/commit/241a787bb261f93afafdc74804c7c14f01abd645))
+
 ## [2.0.2](https://github.com/hong4rc/chee/compare/v2.0.1...v2.0.2) (2026-12-05)
 
 ### Bug Fixes
