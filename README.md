@@ -72,7 +72,7 @@ localStorage.debug = 'chee:*'
 ### UI
 - Compact 2-column popup layout with section headers
 - **Hide panel** removes the panel without stopping analysis. Restore it from the popup or with Alt+C.
-- **Turn off** stops analysis and removes all Chee overlays from the current page. Turn it back on from the popup; reloading the page also resets the switch.
+- **On/off switch** in the popup stops analysis and removes all Chee overlays from every open game. The choice is saved: while it is off, new games open without Chee until you turn it back on.
 - Minimize keeps the panel header visible.
 - Draggable and resizable analysis panel
 - All settings apply in real-time — no page reload needed

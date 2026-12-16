@@ -17,67 +17,12 @@ import { PgnPlugin } from './core/plugins/pgn-plugin.js';
 import { GuardPlugin } from './core/plugins/guard-plugin.js';
 import { TrapboyPlugin } from './core/plugins/trapboy-plugin.js';
 import { BookPlugin } from './core/plugins/book-plugin.js';
-import {
-  POLL_INTERVAL_MS, BOARD_TIMEOUT_MS, SETTINGS_DEFAULTS, MSG_PAGE_CONTROLS,
-} from './constants.js';
+import runWhileEnabled from './lib/run-while-enabled.js';
+import { POLL_INTERVAL_MS, BOARD_TIMEOUT_MS, SETTINGS_DEFAULTS } from './constants.js';
 
 const log = createDebug('chee:content');
 
-function main(runAnalysis) {
-  log.info('Content script loaded on', window.location.href);
-
-  const { href } = window.location;
-
-  // Hint pages: each entry defines a URL pattern, settings key, and label.
-  // To add a new hint page, just add an entry here + a toggle in popup.html + default in constants.js.
-  const HINT_PAGES = [
-    { pattern: /chess\.com\/puzzles\/rush/, key: 'enablePuzzleRush', label: 'Puzzle Rush' },
-    { pattern: /chess\.com\/puzzles\/battle/, key: 'enablePuzzleBattle', label: 'Puzzle Battle' },
-    { pattern: /chess\.com\/puzzles\/learning/, key: 'enablePuzzleLearning', label: 'Puzzle Learning' },
-    { pattern: /chess\.com\/puzzles/, key: 'enablePuzzles', label: 'Puzzle page' },
-    {
-      pattern: /chess\.com\/daily/, key: 'enableDaily', label: 'Daily page', daily: true,
-    },
-    { pattern: /lichess\.org\/training/, key: 'enableLichessTraining', label: 'Lichess Training' },
-    { pattern: /lichess\.org\/storm/, key: 'enableLichessStorm', label: 'Lichess Storm' },
-    { pattern: /lichess\.org\/racer/, key: 'enableLichessRacer', label: 'Lichess Racer' },
-    { pattern: /lichess\.org\/streak/, key: 'enableLichessStreak', label: 'Lichess Streak' },
-  ];
-
-  // First match wins (specific patterns before general ones)
-  const hintMatch = HINT_PAGES.find((p) => p.pattern.test(href));
-  let enabled = true;
-  let controller;
-  let panel;
-  const start = () => {
-    controller = new AbortController();
-    return runAnalysis(hintMatch, controller.signal, (mountedPanel) => { panel = mountedPanel; });
-  };
-  const pageState = () => ({ enabled, panelHidden: panel?.hidden ?? null });
-
-  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-    if (msg.type !== MSG_PAGE_CONTROLS) return false;
-    if (typeof msg.enabled === 'boolean' && msg.enabled !== enabled) {
-      enabled = msg.enabled;
-      if (enabled) {
-        start().then(() => sendResponse(pageState()), (err) => {
-          log.error('Could not start analysis:', err);
-          sendResponse(pageState());
-        });
-        return true;
-      }
-      controller.abort();
-      panel = null;
-    }
-    if (msg.togglePanel) panel?.toggleHidden();
-    sendResponse(pageState());
-    return false;
-  });
-  window.addEventListener('unload', () => controller.abort());
-  start().catch((err) => log.error('Could not start analysis:', err));
-}
-
-async function startAnalysis(hintMatch, signal, onPanelMounted) {
+async function startAnalysis(hintMatch, signal) {
   const settings = await loadSettings();
   if (signal.aborted) return;
   if (settings.debugMode) { localStorage.debug = 'chee:*'; } // eslint-disable-line no-restricted-globals
@@ -166,7 +111,6 @@ async function startAnalysis(hintMatch, signal, onPanelMounted) {
 
   // Alt+C toggles panel visibility
   if (!isHintPage) {
-    onPanelMounted(panel);
     document.addEventListener('keydown', (e) => {
       if (e.altKey && e.code === 'KeyC' && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
         e.preventDefault();
@@ -198,4 +142,32 @@ async function startAnalysis(hintMatch, signal, onPanelMounted) {
   signal.addEventListener('abort', () => chrome.runtime.onMessage.removeListener(onDebugMessage), { once: true });
 }
 
-main(startAnalysis);
+function main() {
+  log.info('Content script loaded on', window.location.href);
+
+  const { href } = window.location;
+
+  // Hint pages: each entry defines a URL pattern, settings key, and label.
+  // To add a new hint page, just add an entry here + a toggle in popup.html + default in constants.js.
+  const HINT_PAGES = [
+    { pattern: /chess\.com\/puzzles\/rush/, key: 'enablePuzzleRush', label: 'Puzzle Rush' },
+    { pattern: /chess\.com\/puzzles\/battle/, key: 'enablePuzzleBattle', label: 'Puzzle Battle' },
+    { pattern: /chess\.com\/puzzles\/learning/, key: 'enablePuzzleLearning', label: 'Puzzle Learning' },
+    { pattern: /chess\.com\/puzzles/, key: 'enablePuzzles', label: 'Puzzle page' },
+    {
+      pattern: /chess\.com\/daily/, key: 'enableDaily', label: 'Daily page', daily: true,
+    },
+    { pattern: /lichess\.org\/training/, key: 'enableLichessTraining', label: 'Lichess Training' },
+    { pattern: /lichess\.org\/storm/, key: 'enableLichessStorm', label: 'Lichess Storm' },
+    { pattern: /lichess\.org\/racer/, key: 'enableLichessRacer', label: 'Lichess Racer' },
+    { pattern: /lichess\.org\/streak/, key: 'enableLichessStreak', label: 'Lichess Streak' },
+  ];
+
+  // First match wins (specific patterns before general ones)
+  const hintMatch = HINT_PAGES.find((p) => p.pattern.test(href));
+  runWhileEnabled((signal) => {
+    startAnalysis(hintMatch, signal).catch((err) => log.error('Could not start analysis:', err));
+  });
+}
+
+main();

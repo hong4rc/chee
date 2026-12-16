@@ -1,6 +1,6 @@
 #chee-analysis-panel {
   position: fixed;
-  width: 220px;
+  width: 240px;
   background: var(--chee-base);
   border: 1px solid var(--chee-surface0);
   border-radius: 4px;
@@ -36,7 +36,7 @@ body.chee-dragging {
 #chee-analysis-panel .chee-header-top {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding-bottom: 6px;
 }
 
@@ -130,9 +130,7 @@ body.chee-dragging {
   color: var(--chee-subtext0);
 }
 
-#chee-analysis-panel .chee-wdl-w-pct { color: #e8e8e8; }
-#chee-analysis-panel .chee-wdl-d-pct { color: #aaa; }
-#chee-analysis-panel .chee-wdl-l-pct { color: #888; }
+#chee-analysis-panel .chee-wdl-w-pct { color: var(--chee-text); }
 
 /* Lines */
 #chee-analysis-panel .chee-lines {
@@ -265,7 +263,7 @@ body.chee-dragging {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 5px 18px 5px 10px; /* right side leaves room for the resize grip */
   font-size: 11px;
   color: var(--chee-subtext0);
   border-top: 1px solid var(--chee-surface0);
@@ -280,13 +278,12 @@ body.chee-dragging {
   gap: 4px;
 }
 
-
 #chee-analysis-panel .chee-acc-white {
-  color: #e8e8e8;
+  color: var(--chee-text);
 }
 
 #chee-analysis-panel .chee-acc-black {
-  color: #888;
+  color: var(--chee-subtext0);
 }
 
 /* Copy PGN / FEN buttons */
@@ -324,9 +321,10 @@ body.chee-dragging {
 #chee-analysis-panel .chee-hide,
 #chee-analysis-panel .chee-toggle {
   cursor: pointer;
-  color: var(--chee-overlay0);
+  color: var(--chee-subtext0);
   font-size: 14px;
   line-height: 1;
+  flex-shrink: 0;
   width: 20px;
   height: 20px;
   padding: 0;
@@ -450,6 +448,9 @@ body.chee-dragging {
   padding: 1px 6px;
   border-radius: 8px;
   line-height: 1.4;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   letter-spacing: 0.3px;
 }

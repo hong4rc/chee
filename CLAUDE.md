@@ -113,6 +113,7 @@ Line endings are enforced as LF on all platforms via `.gitattributes`.
 - `lib/lru.js` — LRU cache for eval results
 - `lib/themes.js` — Catppuccin theme application
 - `lib/settings.js` — Chrome storage load/save
+- `lib/run-while-enabled.js` — starts the content script while the saved `enabled` setting is on and aborts it when the popup switch turns off
 - `lib/poll.js` — `pollUntil()` async polling helper
 
 **Flow:** MutationObserver detects board change → 100ms debounce → adapter reads pieces + turn → FEN built → engine analyzes → panel + arrows update.

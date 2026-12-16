@@ -158,9 +158,14 @@ export class Panel extends Emitter {
   toggleHidden() {
     if (!this._el) return;
     const hidden = !this.hidden;
+    this.setHidden(hidden);
+    chrome.storage.sync.set({ panelHidden: hidden });
+  }
+
+  setHidden(hidden) {
+    if (!this._el) return;
     this._el.classList.toggle('chee-hidden', hidden);
     if (hidden) this.emit(EVT_LINE_LEAVE);
-    chrome.storage.sync.set({ panelHidden: hidden });
   }
 
   restoreState(minimized, hidden, left, top, width) {
@@ -244,7 +249,7 @@ export class Panel extends Emitter {
 
   _clampToViewport(left, top) {
     const rect = this._el.getBoundingClientRect();
-    const w = rect.width || 220;
+    const w = rect.width || 240;
     const h = rect.height || 100;
     return {
       left: Math.max(0, Math.min(left, window.innerWidth - w)),

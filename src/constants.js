@@ -77,11 +77,11 @@ export const MSG_ERROR = EVT_ERROR;
 export const MSG_POSITION = 'position';
 export const MSG_STOP = 'stop';
 export const MSG_RECONFIGURE = 'reconfigure';
-export const MSG_PAGE_CONTROLS = 'chee:page-controls';
 
 // ─── Engine config ───────────────────────────────────────────
 export const SEARCH_DEPTH = 22;
 export const SETTINGS_DEFAULTS = {
+  enabled: true,
   numLines: 3,
   searchDepth: SEARCH_DEPTH,
   theme: 'site',

@@ -146,6 +146,7 @@ export class AnalysisCoordinator {
     }
 
     if (newSettings.theme && this._panel.el) applyTheme(this._panel.el, this._settings.theme);
+    if ('panelHidden' in newSettings) this._panel.setHidden(newSettings.panelHidden);
     if ('showChart' in newSettings) this._panel.setShowChart(newSettings.showChart);
 
     this._notifyPlugins('onSettingsChange', newSettings, this._createRenderCtx());

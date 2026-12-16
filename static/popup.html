@@ -37,8 +37,49 @@
       font-size: 11px;
       cursor: pointer;
     }
+    .page-actions button:hover:not(:disabled) { background: var(--chee-surface1); }
     .page-actions button:disabled { opacity: .5; cursor: default; }
-    #page-status {
+    .page-actions { gap: 10px; }
+    .chee-switch {
+      position: relative;
+      width: 34px;
+      height: 18px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+    .chee-switch input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .chee-switch span {
+      display: block;
+      height: 100%;
+      border-radius: 9px;
+      background: var(--chee-overlay0);
+      pointer-events: none;
+      transition: background 0.15s;
+    }
+    .chee-switch span::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.15s;
+    }
+    .chee-switch input:checked + span { background: var(--chee-green); }
+    .chee-switch input:checked + span::after { transform: translateX(16px); }
+    .chee-switch input:focus-visible + span { outline: 2px solid var(--chee-text); outline-offset: 2px; }
+    .chee-off .tab-content { opacity: .55; }
+    #chee-state {
       margin: 3px 0 8px;
       font-size: 11px;
       color: var(--chee-subtext0);
@@ -55,7 +96,7 @@
       background: none;
       border: none;
       border-bottom: 2px solid transparent;
-      color: var(--chee-overlay0);
+      color: var(--chee-subtext0);
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
@@ -89,7 +130,7 @@
       flex: 1;
       padding: 5px 0;
       background: var(--chee-surface0);
-      color: var(--chee-overlay0);
+      color: var(--chee-text);
       border: 1px solid var(--chee-surface1);
       border-radius: 4px;
       cursor: pointer;
@@ -133,15 +174,16 @@
       margin: 0;
     }
     .chee-toggle-row .icon {
-      font-size: 14px;
-      width: 16px;
+      font-size: 13px;
+      line-height: 16px;
+      width: 20px;
       text-align: center;
       flex-shrink: 0;
     }
     .chee-section-header {
       font-size: 10px;
       font-weight: 600;
-      color: var(--chee-overlay0);
+      color: var(--chee-subtext0);
       text-transform: uppercase;
       letter-spacing: 0.8px;
       margin: 6px 0 5px;
@@ -186,7 +228,7 @@
       border: 1px solid var(--chee-surface1);
       border-radius: 4px;
       background: var(--chee-surface0);
-      color: var(--chee-overlay0);
+      color: var(--chee-text);
       transition: background 0.15s, color 0.15s;
     }
     .copy-debug-btn:hover {
@@ -205,7 +247,7 @@
     .puzzle-col-header {
       font-size: 11px;
       font-weight: 600;
-      color: var(--chee-overlay0);
+      color: var(--chee-subtext0);
       margin-bottom: 5px;
       padding-bottom: 2px;
       border-bottom: 1px solid var(--chee-surface1);
@@ -219,11 +261,14 @@
   <header class="popup-header">
     <h3>Chee <span id="chee-version"></span></h3>
     <div class="page-actions">
-      <button id="toggle-chee" type="button" disabled>Turn off</button>
-      <button id="toggle-panel" type="button" hidden>Hide panel</button>
+      <button id="toggle-panel" type="button">Hide panel</button>
+      <label class="chee-switch" title="Turn Chee on or off for every game">
+        <input id="enabled-toggle" type="checkbox" role="switch" data-key="enabled" aria-label="Chee on or off">
+        <span></span>
+      </label>
     </div>
   </header>
-  <p id="page-status" role="status">Checking this page…</p>
+  <p id="chee-state" role="status"></p>
 
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="tab-settings">Settings</button>
@@ -294,7 +339,7 @@
     </div>
 
     <div class="theme-row">
-      <label>Theme</label>
+      <label for="theme-select">Theme</label>
       <select id="theme-select">
         <option value="site">Match Site</option>
         <option value="latte">Latte</option>

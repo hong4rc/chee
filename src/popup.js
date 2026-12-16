@@ -1,40 +1,36 @@
 import { toInteger, omit } from 'lodash-es';
 import { loadSettings } from './lib/settings.js';
 import { applyTheme } from './lib/themes.js';
-import { SETTINGS_DEFAULTS, MSG_PAGE_CONTROLS } from './constants.js';
+import { SETTINGS_DEFAULTS } from './constants.js';
 
-async function initPageControls() {
-  const toggleChee = document.getElementById('toggle-chee');
-  const togglePanel = document.getElementById('toggle-panel');
-  const status = document.getElementById('page-status');
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id == null) return;
+function initHeaderControls(settings) {
+  const enabledToggle = document.getElementById('enabled-toggle');
+  const panelBtn = document.getElementById('toggle-panel');
+  const status = document.getElementById('chee-state');
+  const state = { enabled: settings.enabled, panelHidden: settings.panelHidden };
 
-  let state;
-  const update = async (changes) => {
-    toggleChee.disabled = true;
-    togglePanel.disabled = true;
-    try {
-      state = await chrome.tabs.sendMessage(tab.id, { type: MSG_PAGE_CONTROLS, ...changes });
-      toggleChee.textContent = state.enabled ? 'Turn off' : 'Turn on';
-      toggleChee.disabled = false;
-      togglePanel.hidden = state.panelHidden === null;
-      togglePanel.disabled = state.panelHidden === null;
-      togglePanel.textContent = state.panelHidden ? 'Show panel' : 'Hide panel';
-      status.textContent = state.enabled ? 'On this page' : 'Off on this page';
-    } catch {
-      status.textContent = 'Page controls unavailable';
-    }
+  const render = () => {
+    enabledToggle.checked = state.enabled;
+    document.body.classList.toggle('chee-off', !state.enabled);
+    status.textContent = state.enabled ? 'On for every game' : 'Off. Games open without Chee';
+    panelBtn.disabled = !state.enabled;
+    panelBtn.textContent = state.panelHidden ? 'Show panel' : 'Hide panel';
   };
-  toggleChee.addEventListener('click', () => update({ enabled: !state.enabled }));
-  togglePanel.addEventListener('click', () => update({ togglePanel: true }));
-  await update({});
+  panelBtn.addEventListener('click', () => chrome.storage.sync.set({ panelHidden: !state.panelHidden }));
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'sync') return;
+    for (const key of Object.keys(state)) {
+      if (changes[key]) state[key] = changes[key].newValue ?? SETTINGS_DEFAULTS[key];
+    }
+    render();
+  });
+  render();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
   const settings = await loadSettings();
   applyTheme(document.body, settings.theme);
-  initPageControls();
+  initHeaderControls(settings);
 
   const bestMoveSide = document.getElementById('best-move-side');
   bestMoveSide.value = settings.bestMoveSide;
