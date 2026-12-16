@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.1](https://github.com/hong4rc/chee/compare/v2.1.0...v2.1.1) (2026-12-16)
+
+### Bug Fixes
+
+* remember the on/off switch and polish popup and panel ([2052e66](https://github.com/hong4rc/chee/commit/2052e669fa456972e671e78f9588edee1786db79))
+
 ## [2.1.0](https://github.com/hong4rc/chee/compare/v2.0.2...v2.1.0) (2026-12-16)
 
 ### Features
